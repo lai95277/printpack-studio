@@ -15,9 +15,11 @@
   },
   "vars": {
     "CREEM_CHECKOUT_URL": ""
-  }
-  // Bind KV namespace after creating via Cloudflare dashboard or wrangler:
-  // "kv_namespaces": [
-  //   { "binding": "LICENSES", "id": "<YOUR_KV_NAMESPACE_ID>" }
-  // ]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "LICENSES",
+      "id": "cb736142ae884617be6fb6a678ba6f91"
+    }
+  ]
 }
