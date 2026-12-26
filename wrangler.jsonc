@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "printpack-studio",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-25",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "vars": {
+    "CREEM_CHECKOUT_URL": ""
+  }
+  // Bind KV namespace after creating via Cloudflare dashboard or wrangler:
+  // "kv_namespaces": [
+  //   { "binding": "LICENSES", "id": "<YOUR_KV_NAMESPACE_ID>" }
+  // ]
+}
