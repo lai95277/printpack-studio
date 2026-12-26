@@ -1,0 +1,177 @@
+// PrintPack Studio — Cloudflare Worker (Static Assets + Creem Webhook + License Verification)
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store'
+    }
+  });
+}
+
+function hexFromBuffer(buffer) {
+  return Array.from(new Uint8Array(buffer))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function timingSafeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function verifyCreemSignature(rawBody, signatureHeader, secret) {
+  if (!signatureHeader || !secret) return false;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(rawBody));
+  const computed = hexFromBuffer(sig);
+  return timingSafeEqual(computed.toLowerCase(), signatureHeader.trim().toLowerCase());
+}
+
+function generateLicenseKey() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const randBytes = new Uint8Array(12);
+  crypto.getRandomValues(randBytes);
+  const seg = (start) =>
+    Array.from(randBytes.subarray(start, start + 4))
+      .map((b) => chars[b % chars.length])
+      .join('');
+  return `PP-${seg(0)}-${seg(4)}-${seg(8)}`;
+}
+
+async function validateWithCreemApi(key, apiKey) {
+  if (!apiKey) return null;
+  const res = await fetch('https://api.creem.io/v1/licenses/validate', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey
+    },
+    body: JSON.stringify({ key })
+  });
+  if (!res.ok) return { valid: false };
+  const data = await res.json();
+  const active = data?.status === 'active' || data?.valid === true;
+  return { valid: active, tier: active ? 'pro' : 'free', source: 'creem-api' };
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    // Public frontend config
+    if (url.pathname === '/api/config' && request.method === 'GET') {
+      return jsonResponse({
+        checkoutUrl: env.CREEM_CHECKOUT_URL || '',
+        mode: 'production'
+      });
+    }
+
+    // License key verification endpoint
+    if (url.pathname === '/api/license/verify' && request.method === 'POST') {
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return jsonResponse({ valid: false, error: 'Malformed JSON body.' }, 400);
+      }
+
+      const key = String(body?.key || '').trim().toUpperCase();
+      if (!key) {
+        return jsonResponse({ valid: false, error: 'License key is required.' }, 400);
+      }
+
+      // 1. Check Cloudflare KV store (webhook-provisioned keys)
+      if (env.LICENSES) {
+        const record = await env.LICENSES.get(`lic:${key}`, 'json');
+        if (record && record.status === 'active') {
+          console.log(JSON.stringify({ event: 'license_verified', source: 'kv', keyPrefix: key.slice(0, 7) }));
+          return jsonResponse({ valid: true, tier: 'pro', source: 'kv' });
+        }
+      }
+
+      // 2. Fallback to Creem native License Validate API
+      if (env.CREEM_API_KEY) {
+        try {
+          const creemRes = await validateWithCreemApi(key, env.CREEM_API_KEY);
+          if (creemRes?.valid) {
+            console.log(JSON.stringify({ event: 'license_verified', source: 'creem', keyPrefix: key.slice(0, 7) }));
+            return jsonResponse(creemRes);
+          }
+        } catch (err) {
+          console.error(JSON.stringify({ event: 'creem_validate_error', message: err.message }));
+        }
+      }
+
+      return jsonResponse({ valid: false, error: 'License key not found or inactive.' }, 404);
+    }
+
+    // Creem Webhook receiver (checkout.completed / refund.created)
+    if (url.pathname === '/api/creem/webhook' && request.method === 'POST') {
+      const rawBody = await request.text();
+      const sig = request.headers.get('creem-signature') || '';
+      const ok = await verifyCreemSignature(rawBody, sig, env.CREEM_WEBHOOK_SECRET);
+      if (!ok) {
+        console.warn(JSON.stringify({ event: 'webhook_invalid_signature' }));
+        return jsonResponse({ error: 'Invalid signature' }, 401);
+      }
+
+      let payload;
+      try {
+        payload = JSON.parse(rawBody);
+      } catch {
+        return jsonResponse({ error: 'Invalid JSON' }, 400);
+      }
+
+      const eventType = payload?.eventType || payload?.type || '';
+      const orderId = payload?.object?.order?.id || payload?.object?.id || 'unknown';
+      const email = payload?.object?.customer?.email || '';
+      const creemLicenseKey = payload?.object?.license?.key || '';
+
+      if (eventType === 'checkout.completed' && env.LICENSES) {
+        const key = (creemLicenseKey || generateLicenseKey()).toUpperCase();
+        await env.LICENSES.put(
+          `lic:${key}`,
+          JSON.stringify({
+            status: 'active',
+            tier: 'pro',
+            orderId,
+            email,
+            createdAt: new Date().toISOString()
+          })
+        );
+        await env.LICENSES.put(`order:${orderId}`, key);
+        console.log(JSON.stringify({ event: 'license_provisioned', orderId, keyPrefix: key.slice(0, 7) }));
+      } else if (eventType === 'refund.created' && env.LICENSES) {
+        const key = await env.LICENSES.get(`order:${orderId}`);
+        if (key) {
+          await env.LICENSES.put(
+            `lic:${key}`,
+            JSON.stringify({ status: 'revoked', orderId, revokedAt: new Date().toISOString() })
+          );
+          console.log(JSON.stringify({ event: 'license_revoked', orderId }));
+        }
+      }
+
+      return jsonResponse({ received: true });
+    }
+
+    // Serve static files via Workers Assets binding
+    if (env.ASSETS) {
+      return env.ASSETS.fetch(request);
+    }
+    return new Response('Not Found', { status: 404 });
+  }
+};
