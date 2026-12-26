@@ -1,4 +1,24 @@
-// PrintPack Studio — Cloudflare Worker (Static Assets + Creem Webhook + License Verification)
+// PrintPack Studio — Cloudflare Worker (Edge-Cached Static Assets + Creem Webhook + KV License Verification)
+
+const RAW_BASE = 'https://raw.githubusercontent.com/lai95277/printpack-studio/main/public/';
+
+const ALLOWED_ASSETS = {
+  '/': { file: 'index.html', type: 'text/html; charset=utf-8' },
+  '/index.html': { file: 'index.html', type: 'text/html; charset=utf-8' },
+  '/styles.css': { file: 'styles.css', type: 'text/css; charset=utf-8' },
+  '/app.js': { file: 'app.js', type: 'application/javascript; charset=utf-8' },
+  '/engine/dpi-writer.js': { file: 'engine/dpi-writer.js', type: 'application/javascript; charset=utf-8' },
+  '/engine/zip-builder.js': { file: 'engine/zip-builder.js', type: 'application/javascript; charset=utf-8' },
+  '/engine/pdf-guide.js': { file: 'engine/pdf-guide.js', type: 'application/javascript; charset=utf-8' },
+  '/engine/mockup-studio.js': { file: 'engine/mockup-studio.js', type: 'application/javascript; charset=utf-8' },
+  '/size-chart.html': { file: 'size-chart.html', type: 'text/html; charset=utf-8' },
+  '/etsy-20mb-guide.html': { file: 'etsy-20mb-guide.html', type: 'text/html; charset=utf-8' },
+  '/terms.html': { file: 'terms.html', type: 'text/html; charset=utf-8' },
+  '/privacy.html': { file: 'privacy.html', type: 'text/html; charset=utf-8' },
+  '/refund.html': { file: 'refund.html', type: 'text/html; charset=utf-8' },
+  '/robots.txt': { file: 'robots.txt', type: 'text/plain; charset=utf-8' },
+  '/sitemap.xml': { file: 'sitemap.xml', type: 'application/xml; charset=utf-8' }
+};
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -93,7 +113,6 @@ export default {
         return jsonResponse({ valid: false, error: 'License key is required.' }, 400);
       }
 
-      // 1. Check Cloudflare KV store (webhook-provisioned keys)
       if (env.LICENSES) {
         const record = await env.LICENSES.get(`lic:${key}`, 'json');
         if (record && record.status === 'active') {
@@ -102,7 +121,6 @@ export default {
         }
       }
 
-      // 2. Fallback to Creem native License Validate API
       if (env.CREEM_API_KEY) {
         try {
           const creemRes = await validateWithCreemApi(key, env.CREEM_API_KEY);
@@ -168,10 +186,30 @@ export default {
       return jsonResponse({ received: true });
     }
 
-    // Serve static files via Workers Assets binding
+    // Serve native Workers Static Assets if bound
     if (env.ASSETS) {
       return env.ASSETS.fetch(request);
     }
+
+    // Allowlisted edge-cached static delivery from GitHub origin
+    const asset = ALLOWED_ASSETS[url.pathname];
+    if (asset && (request.method === 'GET' || request.method === 'HEAD')) {
+      const upstream = await fetch(RAW_BASE + asset.file, {
+        cf: { cacheTtl: 300, cacheEverything: true }
+      });
+      if (!upstream.ok) {
+        return new Response('Asset temporarily unavailable', { status: 502 });
+      }
+      return new Response(request.method === 'HEAD' ? null : upstream.body, {
+        status: 200,
+        headers: {
+          'Content-Type': asset.type,
+          'Cache-Control': 'public, max-age=300',
+          'X-Content-Type-Options': 'nosniff'
+        }
+      });
+    }
+
     return new Response('Not Found', { status: 404 });
   }
 };
