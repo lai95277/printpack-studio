@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PrintPack Studio — 300 DPI Etsy Printable Wall Art Packager</title>
+  <meta name="description" content="Resize wall art into all 5 Etsy print ratios at true 300 DPI inside your browser. Auto-cap ZIP under 20 MB, generate a buyer print guide PDF, and export framed listing mockups." />
+  <meta property="og:title" content="PrintPack Studio — 300 DPI Etsy Wall Art Packager" />
+  <meta property="og:description" content="100% browser-local 300 DPI Etsy wall art resizer, <20 MB ZIP builder, buyer print guide PDF & framed gallery mockups." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden" />
+
+  <!-- Sticky Header -->
+  <header class="app-header">
+    <a href="/" class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M3 15h18"/></svg>
+      </div>
+      <span class="brand-name">PrintPack</span>
+      <span class="pill pill-subtle desktop-only">
+        Local 300 DPI
+        <span class="info-wrap">
+          <button class="info-trigger" type="button" aria-expanded="false" data-info="info-local" aria-label="Local processing details">i</button>
+          <span id="info-local" class="info-popover align-left hidden">
+            <strong>100% Client-Side Engine</strong>
+            Artwork stays on your device. Cropping, binary JFIF 300 DPI metadata injection, PDF creation, and ZIP packaging run locally in your browser.
+          </span>
+        </span>
+      </span>
+    </a>
+
+    <nav class="nav-tabs" aria-label="Primary navigation">
+      <button class="nav-tab active" type="button" data-page="studio">Studio</button>
+      <button class="nav-tab" type="button" data-page="sizes">Size Chart</button>
+      <button class="nav-tab" type="button" data-page="pricing">Pricing</button>
+    </nav>
+
+    <div class="header-actions">
+      <button id="theme-toggle-btn" class="icon-btn" type="button" aria-label="Toggle color theme" title="Toggle theme">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+      <button id="header-tier-btn" class="btn btn-warm" type="button">Unlock Pro · $19</button>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- STUDIO PAGE -->
+    <section id="page-studio">
+      <!-- Empty Dropzone -->
+      <div id="state-empty" class="dropzone" role="button" tabindex="0" aria-label="Upload artwork files">
+        <div class="drop-ring">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;">
+          <h1 style="margin:0;font-size:20px;font-weight:700;letter-spacing:-0.02em;">Drop wall art to package for Etsy</h1>
+          <span class="info-wrap">
+            <button class="info-trigger" type="button" aria-expanded="false" data-info="info-source" aria-label="Recommended resolution">i</button>
+            <span id="info-source" class="info-popover hidden">
+              <strong>Supported Formats &amp; Resolution</strong>
+              JPG, PNG, or WebP. Portrait and landscape orientations are detected automatically. 3600px+ long edge recommended for large 300 DPI posters.
+            </span>
+          </span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
+          <span class="pill pill-subtle">5 Etsy Print Ratios</span>
+          <span class="pill pill-subtle">True 300 DPI Header</span>
+          <span class="pill pill-subtle">&lt; 20 MB Auto-Cap</span>
+          <span class="pill pill-subtle">Zero Uploads</span>
+        </div>
+        <button id="empty-upload-btn" class="btn btn-primary" style="min-height:44px;padding:0 22px;" type="button">Select Artwork Files</button>
+      </div>
+
+      <!-- Processing View -->
+      <div id="state-loading" class="card state-panel hidden">
+        <span class="pill pill-warm">Packaging Locally</span>
+        <h2 id="progress-title" style="margin:0;font-size:17px;font-weight:700;">Preparing 300 DPI pack…</h2>
+        <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+        <div id="progress-detail" class="row-meta tabular">Initializing…</div>
+      </div>
+
+      <!-- Active Workspace -->
+      <div id="state-normal" class="studio-grid hidden">
+        <!-- Left Stage -->
+        <div class="card">
+          <div class="card-header">
+            <h1 class="card-title">
+              <span id="active-filename" class="truncate">Artwork</span>
+              <span id="dpi-status-pill" class="pill pill-success tabular">300 DPI</span>
+            </h1>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <button id="toggle-fit-btn" class="btn btn-outline" style="min-height:32px;padding:0 10px;font-size:12px;" type="button">Crop: Fill</button>
+              <button id="toggle-frame-btn" class="btn btn-outline" style="min-height:32px;padding:0 10px;font-size:12px;" type="button">Frame</button>
+              <button id="add-more-btn" class="btn btn-outline" style="min-height:32px;padding:0 10px;font-size:12px;" type="button">+ Add</button>
+            </div>
+          </div>
+
+          <div class="ratio-bar" id="ratio-tabs" role="tablist" aria-label="Preview aspect ratio">
+            <button class="ratio-pill active" type="button" data-ratio="2:3">2:3</button>
+            <button class="ratio-pill" type="button" data-ratio="3:4">3:4</button>
+            <button class="ratio-pill" type="button" data-ratio="4:5">4:5 <span class="pro-dot tier-lock-tag">PRO</span></button>
+            <button class="ratio-pill" type="button" data-ratio="11x14">11×14" <span class="pro-dot tier-lock-tag">PRO</span></button>
+            <button class="ratio-pill" type="button" data-ratio="ISO">ISO A <span class="pro-dot tier-lock-tag">PRO</span></button>
+          </div>
+
+          <div class="stage-canvas-wrap">
+            <div id="art-frame" class="art-frame">
+              <canvas id="preview-canvas" width="320" height="480"></canvas>
+            </div>
+            <div class="crop-tag tabular">
+              <span id="crop-px" class="pill pill-subtle">7200 × 10800 px</span>
+              <span id="crop-in" class="pill pill-subtle">24 × 36 in @ 300 DPI</span>
+              <span id="source-dim" class="pill pill-subtle">Source</span>
+            </div>
+          </div>
+
+          <div class="queue-strip">
+            <div id="queue-thumbs" class="queue-thumbs"></div>
+            <span id="queue-count" class="pill pill-subtle tabular">0 files</span>
+          </div>
+        </div>
+
+        <!-- Right Pack Builder -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              Etsy Pack Builder
+              <span class="info-wrap">
+                <button class="info-trigger" type="button" aria-expanded="false" data-info="info-etsy" aria-label="Etsy 20 MB cap rules">i</button>
+                <span id="info-etsy" class="info-popover align-right hidden">
+                  <strong>Etsy 20 MB File Limit</strong>
+                  Etsy allows up to 5 files (max 20 MB each) per digital listing. PrintPack automatically tunes JPEG quality so every ZIP stays safely under 20 MB.
+                </span>
+              </span>
+            </h2>
+            <span id="selected-count" class="pill pill-subtle tabular">2 / 5 Ratios</span>
+          </div>
+
+          <div class="config-section">
+            <div class="section-head">
+              <span class="section-label">Print Ratios</span>
+              <div class="seg-group">
+                <button class="seg-btn active" type="button" data-size-mode="poster">Poster 24×36"</button>
+                <button class="seg-btn" type="button" data-size-mode="standard">Compact 16×24"</button>
+              </div>
+            </div>
+
+            <label class="check-row">
+              <span class="check-left">
+                <input class="check-box ratio-check" type="checkbox" checked data-key="2:3" />
+                <span>
+                  <div class="row-title">2:3 Ratio</div>
+                  <div class="row-meta tabular">4×6, 8×12, 12×18, 24×36"</div>
+                </span>
+              </span>
+              <span class="pill pill-subtle">Free</span>
+            </label>
+
+            <label class="check-row">
+              <span class="check-left">
+                <input class="check-box ratio-check" type="checkbox" checked data-key="3:4" />
+                <span>
+                  <div class="row-title">3:4 Ratio</div>
+                  <div class="row-meta tabular">6×8, 9×12, 12×16, 18×24"</div>
+                </span>
+              </span>
+              <span class="pill pill-subtle">Free</span>
+            </label>
+
+            <label class="check-row pro-row locked" data-pro-row="true">
+              <span class="check-left">
+                <input class="check-box ratio-check pro-input" type="checkbox" data-key="4:5" disabled />
+                <span>
+                  <div class="row-title">4:5 Ratio</div>
+                  <div class="row-meta tabular">4×5, 8×10, 12×15, 16×20"</div>
+                </span>
+              </span>
+              <span class="pill pill-warm pro-badge-cell">Pro</span>
+            </label>
+
+            <label class="check-row pro-row locked" data-pro-row="true">
+              <span class="check-left">
+                <input class="check-box ratio-check pro-input" type="checkbox" data-key="11x14" disabled />
+                <span>
+                  <div class="row-title">11×14" Frame</div>
+                  <div class="row-meta tabular">3300 × 4200 px</div>
+                </span>
+              </span>
+              <span class="pill pill-warm pro-badge-cell">Pro</span>
+            </label>
+
+            <label class="check-row pro-row locked" data-pro-row="true">
+              <span class="check-left">
+                <input class="check-box ratio-check pro-input" type="checkbox" data-key="ISO" disabled />
+                <span>
+                  <div class="row-title">ISO A-Series</div>
+                  <div class="row-meta tabular">A5, A4, A3, A2</div>
+                </span>
+              </span>
+              <span class="pill pill-warm pro-badge-cell">Pro</span>
+            </label>
+          </div>
+
+          <div class="config-section">
+            <div class="section-head">
+              <span class="section-label">
+                Listing Kit
+                <span class="info-wrap">
+                  <button class="info-trigger" type="button" aria-expanded="false" data-info="info-kit" aria-label="Listing kit contents">i</button>
+                  <span id="info-kit" class="info-popover align-right hidden">
+                    <strong>Buyer-Ready Deliverables</strong>
+                    Adds a branded "How to Print" PDF size chart and 3 high-res 2000×2000 px gallery mockups directly inside your export ZIP.
+                  </span>
+                </span>
+              </span>
+            </div>
+
+            <div class="check-row">
+              <span class="check-left">
+                <span>
+                  <div class="row-title">Etsy 20 MB Auto-Cap</div>
+                  <div class="row-meta">Binary JPEG quality fit</div>
+                </span>
+              </span>
+              <button class="switch" type="button" role="switch" aria-checked="true" data-switch="cap20" aria-label="Toggle Etsy 20 MB Auto-Cap"></button>
+            </div>
+
+            <div class="check-row pro-row locked" data-pro-row="true">
+              <span class="check-left">
+                <span>
+                  <div class="row-title">Buyer Print Guide PDF</div>
+                  <div class="row-meta">How-to-Print-Guide.pdf</div>
+                </span>
+              </span>
+              <button class="switch pro-switch" type="button" role="switch" aria-checked="false" data-switch="pdf" aria-label="Toggle Buyer Print Guide PDF"></button>
+            </div>
+
+            <div class="check-row pro-row locked" data-pro-row="true">
+              <span class="check-left">
+                <span>
+                  <div class="row-title">Framed Gallery Previews (3×)</div>
+                  <div class="row-meta">Oak, Black &amp; Sizes Included JPGs</div>
+                </span>
+              </span>
+              <button class="switch pro-switch" type="button" role="switch" aria-checked="false" data-switch="mockups" aria-label="Toggle Framed Gallery Previews"></button>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:6px;margin-top:2px;">
+              <label class="row-meta" for="shop-prefix">Shop Name / File Prefix (Optional)</label>
+              <input id="shop-prefix" class="text-input" type="text" placeholder="e.g. NordicAtelier" maxlength="40" />
+            </div>
+          </div>
+
+          <div class="card-body desktop-export-box" style="display:flex;flex-direction:column;gap:8px;">
+            <button id="desktop-export-btn" class="btn btn-primary btn-lg" type="button">Export 2 Free Ratios (ZIP)</button>
+            <button id="desktop-upgrade-btn" class="btn btn-outline btn-lg" type="button">Unlock All 5 Ratios + Kit · $19 once</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIZE CHART PAGE -->
+    <section id="page-sizes" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <h1 class="card-title">
+            Etsy 300 DPI Print Size Matrix
+            <span class="info-wrap">
+              <button class="info-trigger" type="button" aria-expanded="false" data-info="info-chart" aria-label="DPI formula">i</button>
+              <span id="info-chart" class="info-popover align-left hidden">
+                <strong>Exact 300 DPI Calculation</strong>
+                Pixels = physical inches × 300. Each ratio master scales down cleanly to every smaller frame in the same aspect group.
+              </span>
+            </span>
+          </h1>
+          <div class="seg-group">
+            <button class="seg-btn active" type="button" data-unit="in">Inches</button>
+            <button class="seg-btn" type="button" data-unit="cm">Centimeters</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="tabular">
+            <thead>
+              <tr>
+                <th>Ratio Pack</th>
+                <th>Master Print Size</th>
+                <th>Included Frame Sizes</th>
+                <th>300 DPI Pixels</th>
+              </tr>
+            </thead>
+            <tbody id="size-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRICING PAGE -->
+    <section id="page-pricing" class="hidden">
+      <div class="pricing-grid">
+        <div class="card card-body" style="display:flex;flex-direction:column;justify-content:space-between;gap:18px;">
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <span class="pill pill-subtle" style="width:fit-content;">Free</span>
+            <div class="price-num tabular">$0</div>
+            <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--text-muted);padding-top:8px;border-top:1px solid var(--border);">
+              <div>✓ 2:3 &amp; 3:4 ratios at true 300 DPI</div>
+              <div>✓ 100% browser-local processing</div>
+              <div>✓ Etsy 20 MB smart ZIP cap</div>
+              <div>✓ Single artwork export</div>
+            </div>
+          </div>
+          <button class="btn btn-outline btn-lg" type="button" data-nav-jump="studio">Use Free Studio</button>
+        </div>
+
+        <div class="card card-body" style="border:2px solid var(--primary);display:flex;flex-direction:column;justify-content:space-between;gap:18px;">
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span class="pill pill-warm">Pro Lifetime</span>
+              <span class="row-meta">One-time · No subscription</span>
+            </div>
+            <div class="price-num tabular">$19 <span style="font-size:13px;font-weight:500;color:var(--text-muted);">USD</span></div>
+            <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;padding-top:8px;border-top:1px solid var(--border);">
+              <div>✓ All 5 Etsy ratios (2:3, 3:4, 4:5, 11×14", ISO A)</div>
+              <div>✓ Unlimited batch queue packaging</div>
+              <div>✓ Branded Buyer Print Guide PDF</div>
+              <div>✓ 3× Framed gallery &amp; sizes infographic JPGs</div>
+              <div>✓ Custom shop file prefix &amp; lifetime updates</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button id="pricing-buy-btn" class="btn btn-warm btn-lg" type="button">Get Pro Lifetime · $19</button>
+            <button id="open-key-btn" class="btn btn-outline btn-lg" type="button">Enter License Key</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>© 2026 PrintPack Studio · 100% Browser-Local 300 DPI Engine</span>
+    <div class="footer-links">
+      <a href="/size-chart.html">300 DPI Size Guide</a>
+      <a href="/etsy-20mb-guide.html">Etsy 20 MB Guide</a>
+      <a href="/terms.html">Terms</a>
+      <a href="/privacy.html">Privacy</a>
+      <a href="/refund.html">Refund Policy</a>
+    </div>
+  </footer>
+
+  <!-- Mobile Sticky Export Bar -->
+  <div id="mobile-sticky-cta" class="mobile-sticky-cta hidden">
+    <button id="mobile-export-btn" class="btn btn-primary btn-lg" type="button">Export 2 Free Ratios (ZIP)</button>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <button class="m-nav-btn active" type="button" data-page="studio">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
+      <span>Studio</span>
+    </button>
+    <button class="m-nav-btn" type="button" data-page="sizes">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      <span>Sizes</span>
+    </button>
+    <button class="m-nav-btn" type="button" data-page="pricing">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      <span>Pro $19</span>
+    </button>
+  </nav>
+
+  <!-- License & Checkout Modal -->
+  <div id="license-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="card-header">
+        <h3 id="modal-title" class="card-title">Unlock PrintPack Pro</h3>
+        <button id="close-modal-btn" class="icon-btn" style="width:32px;height:32px;" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;padding:12px;border-radius:10px;background:var(--surface-subtle);border:1px solid var(--border);">
+          <div>
+            <div style="font-weight:700;">Pro Lifetime License</div>
+            <div class="row-meta">All 5 ratios · Batch · Buyer PDF · 3× Mockups</div>
+          </div>
+          <div style="font-size:22px;font-weight:700;" class="tabular">$19</div>
+        </div>
+        <button id="modal-checkout-btn" class="btn btn-warm btn-lg" type="button">Checkout Securely via Creem</button>
+        <div style="display:flex;align-items:center;gap:8px;color:var(--text-muted);font-size:12px;">
+          <span style="flex:1;height:1px;background:var(--border);"></span>
+          <span>Activate existing key</span>
+          <span style="flex:1;height:1px;background:var(--border);"></span>
+        </div>
+        <form id="license-form" style="display:flex;gap:8px;">
+          <input id="license-input" class="text-input tabular" type="text" placeholder="PP-XXXX-XXXX-XXXX" required />
+          <button id="activate-key-btn" class="btn btn-primary" type="submit">Activate</button>
+        </form>
+        <div id="license-msg" class="row-meta hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
