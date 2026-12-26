@@ -1,8 +1,18 @@
-<?xml version="1.0" encoding="UTF-8"?>
+﻿<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://printpack-studio.printpack.workers.dev/</loc><priority>1.0</priority></url>
   <url><loc>https://printpack-studio.printpack.workers.dev/size-chart.html</loc><priority>0.9</priority></url>
   <url><loc>https://printpack-studio.printpack.workers.dev/etsy-20mb-guide.html</loc><priority>0.9</priority></url>
+  <url><loc>https://printpack-studio.printpack.workers.dev/sizes/24x36-pixels-300-dpi.html</loc><priority>0.85</priority></url>
+  <url><loc>https://printpack-studio.printpack.workers.dev/sizes/18x24-pixels-300-dpi.html</loc><priority>0.85</priority></url>
+  <url><loc>https://printpack-studio.printpack.workers.dev/sizes/16x20-pixels-300-dpi.html</loc><priority>0.85</priority></url>
+  <url><loc>https://printpack-studio.printpack.workers.dev/sizes/11x14-pixels-300-dpi.html</loc><priority>0.85</priority></url>
+  <url><loc>https://printpack-studio.printpack.workers.dev/sizes/8x10-pixels-300-dpi.html</loc><priority>0.85</priority></url>
+  <url><loc>https://printpack-studio.printpack.workers.dev/sizes/5x7-pixels-300-dpi.html</loc><priority>0.85</priority></url>
+  <url><loc>https://printpack-studio.printpack.workers.dev/sizes/a4-pixels-300-dpi.html</loc><priority>0.85</priority></url>
+  <url><loc>https://printpack-studio.printpack.workers.dev/sizes/a3-pixels-300-dpi.html</loc><priority>0.85</priority></url>
+  <url><loc>https://printpack-studio.printpack.workers.dev/sizes/a2-pixels-300-dpi.html</loc><priority>0.85</priority></url>
+  <url><loc>https://printpack-studio.printpack.workers.dev/sizes/etsy-5-aspect-ratios-guide.html</loc><priority>0.85</priority></url>
   <url><loc>https://printpack-studio.printpack.workers.dev/terms.html</loc><priority>0.3</priority></url>
   <url><loc>https://printpack-studio.printpack.workers.dev/privacy.html</loc><priority>0.3</priority></url>
   <url><loc>https://printpack-studio.printpack.workers.dev/refund.html</loc><priority>0.3</priority></url>
