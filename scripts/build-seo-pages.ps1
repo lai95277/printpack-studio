@@ -1,6 +1,6 @@
 ﻿# Generates 10 high-intent, non-thin Etsy 300 DPI SEO tool pages + updates sitemap.xml
 $ErrorActionPreference = "Stop"
-$baseUrl = "https://printpack-studio.printpack.workers.dev"
+$baseUrl = "https://printpacktool.com"
 $publicDir = Join-Path $PSScriptRoot "..\public"
 $sizesDir = Join-Path $publicDir "sizes"
 New-Item -ItemType Directory -Path $sizesDir -Force | Out-Null
